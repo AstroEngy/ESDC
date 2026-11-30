@@ -1,22 +1,28 @@
-function [new_val] = mutator_default(old_val, max_val, min_val, evolver_config)
+function [new_val] = mutator_default(old_val, min_val, max_val, evolver_config)
+% mutator_default — Randomly mutate a scalar value within [min_val, max_val].
+%
+% Parameters (in this order):
+%   old_val        — current value
+%   min_val        — lower bound of the allowed range
+%   max_val        — upper bound of the allowed range
+%   evolver_config — struct with .minimal_step_size and .max_jump_range
+%
+% NOTE: The original signature had max_val and min_val swapped, causing both
+% boundary clamps to fire sequentially and always return max_val.  Callers
+% (mutate_c_e, mutate_thrust) already pass (val, min, max), so the fix is
+% to match the signature to the calling convention.
 
-  %derive minimal step size from min, max range and evolver config definition
-  dx_min = (max_val-min_val)*evolver_config.minimal_step_size;
-  
-  %random decide for increase or decrease
+  dx = (max_val - min_val) * evolver_config.minimal_step_size;
+
   direction = (-1)^randi(2);
-  %use incremental changes of more than 1 to allow to jump non-optimal gaps
   jump = randi(evolver_config.max_jump_range);
-  
-  %new value is an incremental change from previous
-  new_val = old_val+direction*dx_min*jump;
-  
-  %check for max boundary
+
+  new_val = old_val + direction * dx * jump;
+
   if new_val > max_val
     new_val = max_val;
   end
-  
-  %check for min boundary
+
   if new_val < min_val
     new_val = min_val;
   end
