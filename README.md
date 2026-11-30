@@ -37,7 +37,7 @@ To parse an XML file using the xmlread function, you need to add the Xerces Java
 
 ## Installation
 
-Follow these steps to install **[Your Software Name]**:
+Follow these steps to install **ESDC**:
 
 ### Clone the Repository
 

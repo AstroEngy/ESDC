@@ -124,6 +124,26 @@ startTime = tic();                               % Reference timer for performan
     % ---- 7. XML output generation -------------------------------------------
     output_XML_generation(input, db_data, config, evolution_data,runID);
 
+    % ---- 8. Report generation -----------------------------------------------
+    % Format is read from Simulation_parameters.output.report.format.
+    % Set to 'none' to skip.  Errors are caught and logged so that a report
+    % failure never aborts an otherwise successful analysis run.
+    report_format = 'pdf';
+    try
+      report_format = config.Simulation_parameters.output.report.format;
+    catch
+    end
+    if ~strcmp(report_format, 'none')
+      try
+        addpath('Code/Output');
+        addpath('Code/Output/Plotting');
+        ESDC_report(runID, report_format, config);
+      catch ex_report
+        warning('ESDC:report_failed', 'Report generation failed: %s', ex_report.message);
+        appendToLogFileDCEP(['REPORT_ERROR: ' ex_report.message], 0, runID);
+      end
+    end
+
     % TODO(plotting): Post-evolution visualization hook.
     % When per-generation objective statistics are available, call:
     %   plot_optimization_history(gen_stats, struct('export',true,'visible',false));
@@ -140,7 +160,7 @@ startTime = tic();                               % Reference timer for performan
     %visualization(evolution_data, config);
     %disp('Visual production complete')
 
-    % ---- 8. Completion ------------------------------------------------------
+    % ---- 9. Completion ------------------------------------------------------
     disp('ESDC complete')
     totalElapsedTime = toc(startTime);
     fprintf('Total execution time: %.2f seconds (%.2f minutes)\n', totalElapsedTime, totalElapsedTime/60);

@@ -14,7 +14,7 @@ function [orbit_parameter] = orbit_parameters_Earth(height_above_ground_km) %Pro
   orbit_height = r_Earth+height;              % add Earth radius to height above ground
   
   orbit_parameter.height                                              = orbit_height;
-  orbit_paramter.height_above_surface                                 = height;
+  orbit_parameter.height_above_surface                                = height;
   orbit_parameter.velocity                                            = orbital_velocity(mu_g, orbit_height);                                                    % orbital velocity at given height
   orbit_parameter.time.orbit                                          = orbital_time(mu_g, orbit_height);                                                        % time for a single circular orbit
   [orbit_parameter.time.shadow orbit_parameter.time.average_light]    = orbital_time_shadow(r_Earth, r_Sun, au, orbit_parameter.time.orbit, orbit_height) ;      % times of shadow phases, umbra, penumbra, total, averaged 

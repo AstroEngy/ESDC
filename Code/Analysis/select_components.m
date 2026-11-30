@@ -39,7 +39,7 @@
 %      It should contain .propulsion_system and .power_generation sub-structs.
 %   2. For a LEO high-thrust case, verify the top-ranked thruster candidate
 %      has thrust >= design_thrust (no under-powered candidate ranks first).
-%   3. Set verbose=true explicitly (or remove the override) and verify the
+%   3. Set verbose=true when calling select_components and verify the
 %      CLI prints the lineage-hint vs. selected thruster comparison.
 %   4. Test with an sc_type=1 (no propulsion) individual; confirm
 %      component_matches.propulsion_system is empty or absent.
@@ -49,8 +49,6 @@
 % SAFEGUARDS TO ADD (future work):
 %   - Validate that evolution_data{end} is non-empty before the sub-selectors
 %     are called.
-%   - Restore the verbose parameter handling (currently overridden to true on
-%     line below); controlled verbosity reduces noise in batch runs.
 
 function evolution_data = select_components(evolution_data, db_data, verbose)
   % verbose (optional, default false): set to true to print per-individual
@@ -59,9 +57,6 @@ function evolution_data = select_components(evolution_data, db_data, verbose)
 
   disp('Component Selection ...');
   fflush(stdout);
-  % NOTE: verbose is currently forced true for diagnostics; set to false for
-  % cleaner CLI output in production runs.
-  verbose = true;
   evolution_data = select_propulsion_components(evolution_data, db_data, verbose);
   evolution_data = select_power_generation_components(evolution_data, db_data, verbose);
  # evolution_data = select_attitude_control_components(evolution_data, db_data);

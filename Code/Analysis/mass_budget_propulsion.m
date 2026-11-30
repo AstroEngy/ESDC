@@ -63,9 +63,9 @@ function [mass_epropulsion_power ] = mass_budget_propulsion(data, mass_propellan
   mass_epropulsion_power.thruster = m_scale_thruster(data.power_thruster, data.propulsion_system, data.propellant, db_data); % Thruster mass estimation by correlation
   
   % ---- PPU: only present for electric propulsion types --------------------
-  % Check for PPU scaling CSV; if it exists this is an EP system that needs a PPU.
-  filename = strcat("Database/Scaling/scaling_propulsion_system_",data.propulsion_system, "_ppu_mass_to_power.csv");
-  if exist(filename)
+  % Check for PPU scaling YAML; if it exists this is an EP system that needs a PPU.
+  ppu_stem = strcat("Database/Scaling/scaling_propulsion_system_", data.propulsion_system, "_ppu_mass_to_power");
+  if exist([ppu_stem '.yaml'], 'file') || exist([ppu_stem '.csv'], 'file')
      mass_epropulsion_power.PPU = m_scale_PPU(data.power_thruster, data.propulsion_system);
   end
   

@@ -64,6 +64,12 @@ function appendToLogFileDCEP(data, restart,runID)
         fileID = fopen(logFileName, 'a');
     end
 
+    if fileID == -1
+        warning('appendToLogFileDCEP:fopen_failed', ...
+                'Cannot open log file for writing: %s', logFileName);
+        return;
+    end
+
     fprintf(fileID, '%s\n', data);
     fclose(fileID);
 end

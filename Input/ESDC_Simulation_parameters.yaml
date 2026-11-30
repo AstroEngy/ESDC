@@ -70,3 +70,10 @@ Simulation_parameters:
     plots:
       system: 1
       components: 1
+    report:
+      # format: output format for the automatically generated session report.
+      #   'pdf'  — compile LaTeX to PDF (requires pdflatex on PATH; default)
+      #   'html' — self-contained HTML, no external dependencies
+      #   'tex'  — LaTeX source only, no compilation
+      #   'none' — skip report generation entirely
+      format: 'pdf'

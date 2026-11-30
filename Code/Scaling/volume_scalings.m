@@ -55,9 +55,9 @@ end
 % -------------------------------------------------------------------------
 function y = safe_scale(mass, sc_type, param_a, param_b)
   sc_name = {'No Propulsion'; 'Low Earth'; 'High Earth'; 'Planetary'};
-  filename = strcat('Database/Scaling/scaling_spacecraft_', char(sc_name{sc_type}), ...
-                    '_parameter_', param_a, '_to_', param_b, '.csv');
-  if exist(filename, 'file')
+  stem = strcat('Database/Scaling/scaling_spacecraft_', char(sc_name{sc_type}), ...
+                '_parameter_', param_a, '_to_', param_b);
+  if exist([stem '.yaml'], 'file')
     y = interp_spacecraft_param(mass, sc_type, param_a, param_b);
     if isnan(y) || y < 0
       y = NaN;

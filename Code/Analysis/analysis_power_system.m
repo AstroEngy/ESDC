@@ -14,9 +14,10 @@
 %   in every generation.
 %
 % Physical model (simplified):
-%   PV area   = P_required / (p_solar * eff_PV)
-%   where P_required includes battery charging losses, converter losses,
-%   and a design margin per NASA-GSFC-STD-1000 (25 %).
+%   PV area   = P_PV / (p_solar * eff_PV)
+%   where P_PV = p_consumed_max / fraction_sun_time_orbit / (eff_battery * eff_converter) * margin
+%   accounts for the shadow period: the PV must power the spacecraft for the
+%   full orbit but only generates energy during the sunlit arc.
 %
 %   Battery = P_consumed × t_shadow / eff_battery
 %   PDU     = sized from max battery/solar currents at bus voltage (28 V default).
@@ -34,7 +35,7 @@
 %   PSS_system (struct): Power supply sizing results with sub-structs:
 %     .PV.PV_power_output_required   [W]  — required solar array output
 %     .PV.PV_eff_area_required       [m²] — required solar cell area
-%     .battery.E_battery_required_max [Wh] — battery energy capacity needed
+%     .battery.E_battery_required_max [Ws] — battery energy capacity needed (Joules; divide by 3600 for Wh)
 %     .battery.P_batt_max            [W]  — peak battery discharge power
 %     .converter.I_PDU_in/out        [A]  — PDU input/output current
 %     .orbit_power_parameters.*      — orbit-specific solar flux values
@@ -48,10 +49,10 @@
 %
 % HOW TO TEST:
 %   1. Supply a known orbit (ISS, h=400 km) and verify t_sun/t_orbit ≈ 0.61.
-%   2. Verify PV_power_output_required = p_consumed_max × power_margin /
-%      (eff_battery × eff_converter) to 4 significant figures.
-%   3. Set t_shadow=0 (always-sunlit orbit); verify E_battery_required_max=0
-%      and P_batt_max=0 (no storage needed).
+%   2. Verify PV_power_output_required = p_consumed_max / fraction_sun_time_orbit
+%      / (eff_battery * eff_converter) * power_margin to 4 significant figures.
+%   3. Set t_shadow=0 (always-sunlit orbit, fraction_sun=1); verify
+%      E_battery_required_max=0 and P_batt_max=0 (no storage needed).
 %   4. Verify all output fields are positive and finite (no NaN/Inf).
 %
 % SAFEGUARDS TO ADD (future work):
@@ -98,9 +99,14 @@ function [PSS_system] = analysis_power_system(design, input, db_data, config)
   power_margin = 1.25;                                                                                % TODO: add margin definition to defaults as well as as option , currently fixed to 20 % https://standards.nasa.gov/standard/gsfc/gsfc-std-1000
   
   eff_PV = 0.4;                                                                                       % http://www.azurspace.com/images/products/0004355-00-01_3C44_AzurDesign_10x10.pdf , use adaptive values here
-  % Required solar array output power, accounting for battery charging inefficiency,
-  % converter losses, and the design margin.
-  PV_power_output_required =  p_consumed_max/(eff_battery*eff_converter)*power_margin;           %add losses, margin should also include inclination errors
+  % Required solar array output power: during the sunlit arc the PV must power
+  % the spacecraft AND recharge the battery for the shadow period.  Energy
+  % balance per orbit:
+  %   P_PV * t_sun = p_consumed_max * t_orbit   (simplified, eff ≈ 1)
+  % => P_PV = p_consumed_max * (t_orbit/t_sun) = p_consumed_max / fraction_sun_time_orbit
+  % Add battery charging and converter losses, plus the design margin.
+  PV_power_output_required = p_consumed_max / fraction_sun_time_orbit ...
+                             / (eff_battery * eff_converter) * power_margin;
 
   PV_eff_area_required = PV_power_output_required/(p_a_mean*eff_PV);    % solar cell area [m²]
   
@@ -110,7 +116,7 @@ function [PSS_system] = analysis_power_system(design, input, db_data, config)
   % Battery must store enough energy to power the spacecraft through the shadow.
   t_shadow = orbit.time.shadow.shadow_total;
 
-  E_battery_required_max = p_consumed_max*t_shadow/eff_battery;  % [Wh] required energy capacity
+  E_battery_required_max = p_consumed_max*t_shadow/eff_battery;  % [Ws] (= J); consumer divides by 3600 to convert to Wh
   P_batt_max = E_battery_required_max/t_shadow;                   % [W]  peak discharge power
   Q_batt =  P_batt_max*(1- eff_battery);                          % [W]  waste heat during discharge
   U_batt_default = 28;                                                                              % https://ntrs.nasa.gov/api/citations/20150019744/downloads/20150019744.pdf , distinction for 10 kW 70 and 100 V, ISS 160 -> 120V
